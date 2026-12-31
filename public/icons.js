@@ -1,0 +1,35 @@
+const shapes = {
+  library:'M12 4C8 2 5 3 2 4v16c3-1 6-2 10 0 4-2 7-1 10 0V4c-3-1-6-2-10 0v16',
+  inbox:'M3 13 6 4h12l3 9v7H3z M3 13h5l2 3h4l2-3h5',
+  handoff:'M3 7h17l-4-4m5 14H4l4 4 M20 7l-4 4 M4 17l4-4',
+  shield:'M12 2 3.5 5.5v6c0 5 5 9 8.5 10.5 3.5-1.5 8.5-5.5 8.5-10.5v-6z M8 12l3 3 5-6',
+  database:'M4 6v12c0 5 16 5 16 0V6M4 6c0-5 16-5 16 0s-16 5-16 0M4 12c0 5 16 5 16 0',
+  folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z',
+  plus:'M12 5v14M5 12h14',check:'m4 12 5 5 11-11',x:'m6 6 12 12M18 6 6 18',
+  menu:'M3 6h18M3 12h18M3 18h18',back:'M20 12H4m7-7-7 7 7 7',
+  right:'m9 6 6 6-6 6',down:'m6 9 6 6 6-6',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  filter:'M4 7h9m4 0h3M4 17h3m4 0h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
+  preview:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
+  project:'M5 3h14v18l-7-4-7 4z M9 8h6 M9 12h4',
+  profile:'M16 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0ZM4 21a8 7 0 0 1 16 0',
+  experience:'M9 18h6c0-4 4-4 4-9A7 7 0 0 0 5 9c0 5 4 5 4 9Z M10 21h4 M10 10l2 2 2-2m-2 2v6',
+  clock:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM12 6v6l4 2',
+  lock:'M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM8 10V7a4 4 0 1 1 8 0v3m-4 5v2',
+  edit:'M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4',
+  more:'M5 12a.8.8 0 1 1 0 .1M12 12a.8.8 0 1 1 0 .1M19 12a.8.8 0 1 1 0 .1',
+  history:'M3 4v6h6M3 10a9 9 0 1 1 .8 6M12 7v5l3 2',
+  bot:'M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM12 7V3m-1 0h2M8 12v2m8-2v2M1 12v3m22-3v3',
+  exit:'M11 3H4v18h7m-1-9h11m-5-5 5 5-5 5',
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  merge:'M5 20v-3c0-4 7-5 7-10V3m-4 4 4-4 4 4m3 13v-3c0-4-4-4-5-6',
+  download:'M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5',
+  upload:'M12 15V3m-5 5 5-5 5 5M3 16v5h18v-5',
+  copy:'M9 9h12v12H9z M5 15H3V3h12v2',
+  arrow:'M3 12h17m-5-5 5 5-5 5',
+  link:'M10 14l4-4M7 11l-2 2a4 4 0 0 0 6 6l2-2M11 7l2-2a4 4 0 1 1 6 6l-2 2',
+  refresh:'M4 4v6h6M20 20v-6h-6M4 10a8 8 0 0 1 15-3M20 14a8 8 0 0 1-15 3'
+};
+export function icon(name, size=18) {
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${shapes[name]}"/></svg>`;
+}
