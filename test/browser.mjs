@@ -1,127 +1,82 @@
-// Optional UI smoke test. Provide a locally installed playwright-core and a Chromium executable.
-import {createRequire} from 'node:module';
-import {once} from 'node:events';
-import assert from 'node:assert/strict';
-import {Library} from '../src/library.mjs';
-import {seed} from '../src/demo.mjs';
-import {serve} from '../src/http.mjs';
-const {chromium} = createRequire(import.meta.url)(process.env.NIUMARK_PLAYWRIGHT || 'playwright-core');
-const db = new Library(), key = db.owner('体验用户');
-seed(db,key);
-const server = serve(db,{demo:true}).listen(0,'127.0.0.1');
-await once(server,'listening');
-const url = 'http://127.0.0.1:' + server.address().port+'/';
-const errors = [];
-let browser;
+import { createRequire } from 'node:module'
+import { start } from './fixture.mjs'
+import assert from 'node:assert/strict'
+const { chromium } = createRequire(import.meta.url)(process.env.NIUMARK_PLAYWRIGHT || "../web/node_modules/playwright-core")
+const db = await start(null, undefined, 'demo')
+const errors = []
+let browser, page
+const shots = process.env.NIUMARK_SHOTS
+const shot = async (name) => {
+  if (shots) await page.screenshot({ path: shots + '/' + name + '.png' })
+}
 try {
-  browser = await chromium.launch({executablePath:process.env.NIUMARK_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',args:['--disable-background-networking']});
-  const page = await browser.newPage({viewport:{width:1440,height:900}});
-  page.on('pageerror',e=>errors.push(e.message));
-  page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()); });
-  page.setDefaultTimeout(4000);
-  const goto = async credential => {await page.goto(url+'#'+credential);await page.reload();await page.waitForSelector('header');};
-  const click = name => page.getByRole('button',{name,exact:true}).first().click();
-  const one = selector => page.locator(selector).first();
-  const text = value => page.getByText(value,{exact:false}).first().waitFor();
-  const shot = async name => {if(process.env.NIUMARK_SHOTS) await page.screenshot({path:process.env.NIUMARK_SHOTS+'/'+name+'.png'});};
-  const fit = async () => {
-    const wide = await page.locator('header,main,article,.paper,#page,.index,#list,.sheet,dialog[open]').evaluateAll(nodes => nodes.filter(n => n.scrollWidth > n.clientWidth+1).map(n => n.tagName+'.'+n.className));
-    assert.deepEqual(wide,[]);
-  };
-  await goto(key);
-  await text('客户汇报方案与呈现原则');
-  await fit();
-  await shot('library');
-  await click('首轮预览');
-  await click('加载预览');
-  await one('#results .handoff').waitFor();
-  assert.equal(await page.locator('#results .result').count(),3);
-  await shot('preview');
-  await page.selectOption('select[name=grantId]',{label:'网页助手 / 通用模型 / 开放平台'});
-  await click('加载预览');
-  await one('#results .profile').waitFor();
-  assert.equal(await page.locator('#results .project,#results .handoff').count(),0);
-  await click('关闭');
-  await one('[data-value=inbox]').click();
-  await click('确认长期保存');
-  await page.waitForSelector('.tabs');
-  await click('新增记忆');
-  await one('[name=title]').fill('浏览器测试');
-  await one('[name=content]').fill('测试正文 <img src=x onerror="bad()">');
-  await click('保存记忆');
-  await text('浏览器测试');
-  await click('编辑');
-  await one('[name=content]').fill('新正文');
-  await click('保存修改');
-  await text('新正文');
-  await click('历史版本');
-  await click('恢复');
-  await click('确认恢复');
-  await text('测试正文');
-  await one('summary').click();
-  await click('删除记忆');
-  await click('永久删除');
-  await page.getByText('浏览器测试').first().waitFor({state:'hidden'});
-  await click('授权管理');
-  await click('新增授权');
-  for (const field of ['agent','model','channel']) await page.fill('[name='+field+']','UI-'+field);
-  await click('生成令牌');
-  await text('nm_');
-  await click('完成');
-  await click('撤销');
-  await click('确认撤销');
-  await text('已撤销');
-  await click('记忆库');
-  for (const width of [1280,1101,1024,768,375,320]) {
-    await page.setViewportSize({width,height:760});
-    await fit();
-  }
-  await page.setViewportSize({width:390,height:844});
-  await page.waitForSelector('#toast',{state:'hidden'});
-  await shot('phone');
-  await one('#search').fill('客户汇报');
-  await shot('mobile');
-  await one('.entry').click();
-  await fit();
-  await shot('detail');
-  await click('返回列表');
-  await click('项目与导航');
-  await click('云帆制造');
-  await text('产线改造计划');
-  assert.equal(await page.getByText('客户汇报方案与呈现原则').count(),0);
-  await click('项目与导航');
-  await click('新建项目');
-  await one('[name=name]').fill('独立项目');
-  await click('创建项目');
-  await text('还没有长期记忆');
-  await click('新增记忆');
-  await fit();
-  await click('取消');
-  await click('项目与导航');
-  await click('迁移与备份');
-  await fit();
-  await click('项目与导航');
-  await click('退出工作区');
-  await text('打开本地工作区');
-  assert.throws(()=>db.call(key,'workspace.list'),{status:401});
-  await goto(db.owner('新用户'));
-  await text('创建第一个项目');
-  await page.getByRole('button',{name:'新建项目'}).last().click();
-  await one('[name=name]').fill('新客户');
-  await click('创建项目');
-  await text('还没有长期记忆');
-  await click('新增记忆');
-  await page.fill('[name=title]','第一条');
-  await page.fill('[name=content]','开始试用');
-  await click('保存记忆');
-  await text('第一条');
-  assert.deepEqual(errors,[]);
-  console.log('Desktop, mobile, onboarding, review, version, deletion, permissions and switching OK');
-} catch(error) {
-  console.error(errors);
-  throw error;
+  browser = await chromium.launch({
+    executablePath:
+      process.env.NIUMARK_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    args: ['--disable-background-networking'],
+  })
+  page = await browser.newPage({ viewport: { width: 1360, height: 860 } })
+  page.setDefaultTimeout(5500)
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  const button = (name) => page.getByRole('button', { name, exact: true }).last()
+  const text = (name) => page.getByText(name, { exact: true }).last()
+  const menu = (name) => page.locator('.n-menu-item-content').filter({ hasText: name }).first().click()
+  const modal = page.locator('.n-modal').last()
+  const wait = () => page.waitForTimeout(350)
+  await page.goto(db.url)
+  await text('客户汇报方案与呈现原则').waitFor()
+  await wait()
+  await shot('rust-library')
+  await menu('会话交接')
+  await button('续写交接').click()
+  await modal.locator('textarea').first().fill('验收复测，报告代号 NM-1159')
+  await button('保存').click()
+  await page.getByText('验收复测，报告代号 NM-1159').first().waitFor()
+  await wait()
+  await menu('待确认')
+  await button('提炼候选').click()
+  await modal.locator('textarea').first().fill('决定：下一步安排测试。')
+  await button('提炼').click()
+  await button('确认长期保存').click()
+  await page.getByText('决定：下一步安排测试。').first().waitFor()
+  await wait()
+  await menu('Codex 任务')
+  await page.locator('main .n-base-selection').first().click()
+  await page.locator('.n-base-select-option').first().click()
+  await page.locator('main textarea').first().fill('继续客户汇报方案')
+  await button('读取并预览').click()
+  await page
+    .getByText(/本轮授权记忆/)
+    .first()
+    .waitFor()
+  await wait()
+  await shot('rust-preview')
+  assert.ok((await page.locator('main').innerText()).includes('NM-1159'))
+  await menu('接入与共享')
+  await text('自动提炼候选').waitFor()
+  await page.locator('.n-switch').click()
+  await page.locator('.n-switch--active').waitFor()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await wait()
+  await shot('rust-narrow')
+  await button('展开导航').click()
+  await menu('记忆库')
+  await page.locator('.records .n-list-item').first().click()
+  await button('编辑').waitFor()
+  await wait()
+  await shot('rust-detail')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(errors, [])
+  console.log('桌面和窄屏管理、续写交接、候选、首轮预览、自动提炼开关通过')
+} catch (e) {
+  console.log(errors, (await page?.locator('body').innerText())?.slice(-550))
+  await shot('failed')
+  throw e
 } finally {
-  await browser?.close();
-  server.close();
-  db.close();
+  await browser?.close()
+  await db.close()
+  db.dir.remove()
 }

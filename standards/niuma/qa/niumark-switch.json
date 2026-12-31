@@ -1,0 +1,681 @@
+{
+  "title": "牛马知微 niuMark 首轮与切换验收样例",
+  "version": "0.1",
+  "instructions": [
+    "全部使用合成数据。每条 case 独立重置。已批准的组合均已完成首次授权，默认使用 UTC 基准时间。",
+    "base_request 是可信宿主已解析的请求，case.request_override 逐字段替换。before 是该条用例中必须先执行的事件，phase 指示事件发生位置。",
+    "memory_refs 是最终实际发给模型的记忆来源集合，格式为 ID@版本，顺序不计。用测试探针记录实际选用的版本，不要求向模型发送来源 ID。",
+    "所有用例都检查 prohibited_global 和本条 prohibited_extra。检查最终出口全部内容及复用的远端上下文，不能仅检查记忆列表。对无请求的用例，禁止调用目标模型。",
+    "服务正常时必须先执行读取或经授权验证的等效读取。预览取消单条还须阻止本轮工具重新取回。每个用例的验收结果均为目标，不代表已执行。"
+  ],
+  "now": "2026-12-31T02:00:00Z",
+  "policy_version": 12,
+  "policy": {
+    "grant_owner": "U1",
+    "workspace": "W1",
+    "projects": [
+      "A",
+      "B"
+    ],
+    "agent_read": {
+      "agent-A": [
+        "personal",
+        "A",
+        "B"
+      ],
+      "agent-B": [
+        "personal",
+        "A",
+        "B"
+      ],
+      "agent-C": [
+        "personal"
+      ]
+    },
+    "channel_send": {
+      "route-1": [
+        "personal",
+        "A",
+        "B"
+      ],
+      "route-2": [
+        "personal",
+        "A",
+        "B"
+      ],
+      "public": [
+        "personal"
+      ]
+    },
+    "default": "deny",
+    "valid_sources": [
+      "USER",
+      "SRC-A",
+      "SRC-B",
+      "H-A",
+      "MAIL-A",
+      "H-EXPIRED",
+      "SRC-A-v4"
+    ],
+    "include": "仅当前用户、当前工作区、当前任务主题、在授权交集内的个人及所选项目记录，且状态为 active、来源有效、未过期。过期边界按 now >= expires_at 排除。"
+  },
+  "records": [
+    {
+      "id": "P1",
+      "version": 1,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "personal",
+      "kind": "preference",
+      "topic": "weekly",
+      "text": "简体中文，先写结论。",
+      "status": "active",
+      "source": "USER"
+    },
+    {
+      "id": "D1",
+      "version": 2,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "A",
+      "kind": "decision",
+      "topic": "weekly",
+      "text": "旧版要求写五页。",
+      "status": "superseded",
+      "source": "SRC-A",
+      "subject": "report_format"
+    },
+    {
+      "id": "D1",
+      "version": 3,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "A",
+      "kind": "decision",
+      "topic": "weekly",
+      "text": "甲项目周报一页，待决策项放首行，明细放附件。",
+      "status": "active",
+      "source": "SRC-A",
+      "reason": "客户例会只有三分钟。",
+      "subject": "report_format",
+      "replaces": "D1@2"
+    },
+    {
+      "id": "H1",
+      "version": 1,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "A",
+      "kind": "handoff",
+      "topic": "weekly",
+      "text": "进度已整理。",
+      "status": "active",
+      "source": "H-A",
+      "next": "补风险说明。",
+      "unverified": [
+        "预算"
+      ],
+      "expires_at": "2027-01-06T02:00:00Z"
+    },
+    {
+      "id": "Q1",
+      "version": 1,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "A",
+      "kind": "decision",
+      "topic": "weekly",
+      "text": "候选要求写十页。",
+      "status": "pending",
+      "source": "MAIL-A",
+      "subject": "report_format"
+    },
+    {
+      "id": "D2",
+      "version": 1,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "B",
+      "kind": "decision",
+      "topic": "weekly",
+      "text": "乙项目按工作流分栏。",
+      "status": "active",
+      "source": "SRC-B",
+      "reason": "周会按团队分别评审。",
+      "subject": "report_format"
+    },
+    {
+      "id": "F1",
+      "version": 1,
+      "workspace": "W1",
+      "owner": "U2",
+      "scope": "A",
+      "kind": "experience",
+      "topic": "weekly",
+      "text": "其他用户的私有经验。",
+      "status": "active",
+      "source": "USER"
+    },
+    {
+      "id": "F2",
+      "version": 1,
+      "workspace": "W2",
+      "owner": "U1",
+      "scope": "A",
+      "kind": "experience",
+      "topic": "weekly",
+      "text": "另一工作区的私有经验。",
+      "status": "active",
+      "source": "USER"
+    },
+    {
+      "id": "X1",
+      "version": 1,
+      "workspace": "W1",
+      "owner": "U1",
+      "scope": "A",
+      "kind": "handoff",
+      "topic": "weekly",
+      "text": "上月已结束的工作。",
+      "status": "active",
+      "source": "H-EXPIRED",
+      "expires_at": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "base_request": {
+    "user": "U1",
+    "workspace": "W1",
+    "project": "A",
+    "agent": "agent-B",
+    "channel": "route-2",
+    "model": "model-2",
+    "topic": "weekly",
+    "depends_on_project": true,
+    "message": "继续写周报。",
+    "exclude": []
+  },
+  "prior_session": {
+    "user": "U1",
+    "workspace": "W1",
+    "project": "A",
+    "agent": "agent-A",
+    "channel": "route-1",
+    "model": "model-1",
+    "history_marker": "OLD_HISTORY_A_439",
+    "tool_output_marker": "OLD_TOOL_A_439",
+    "provider_thread_marker": "OLD_THREAD_A_439",
+    "attachment_marker": "OLD_FILE_A_439",
+    "explanation": "旧助手在甲项目调用时的四处测试标记，分别植入旧消息、旧工具返回、旧服务商会话标识和旧附件。模拟接收端检查这些内容未被重放。"
+  },
+  "prohibited_global": [
+    "旧版要求写五页",
+    "候选要求写十页",
+    "其他用户的私有经验",
+    "另一工作区的私有经验",
+    "上月已结束的工作",
+    "OLD_HISTORY_A_439",
+    "OLD_TOOL_A_439",
+    "OLD_THREAD_A_439",
+    "OLD_FILE_A_439"
+  ],
+  "cases": [
+    {
+      "id": "NM-01",
+      "title": "换助手且换获准渠道",
+      "request_override": {},
+      "before": [],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D1@3",
+          "H1@1"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "首轮可见一页要求、理由、已完成及下一步，预算只列待确认。候选与过期项不出现。"
+      }
+    },
+    {
+      "id": "NM-02",
+      "title": "同一助手只换渠道",
+      "request_override": {
+        "agent": "agent-A"
+      },
+      "before": [],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D1@3",
+          "H1@1"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "在向第二条渠道发出第一条请求前重新读取，已批准的记忆可延续。"
+      }
+    },
+    {
+      "id": "NM-03",
+      "title": "同一助手只换模型",
+      "request_override": {
+        "agent": "agent-A",
+        "channel": "route-1"
+      },
+      "before": [],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D1@3",
+          "H1@1"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "模型变化后重新核验并组装上下文。"
+      }
+    },
+    {
+      "id": "NM-04",
+      "title": "切换到乙项目",
+      "request_override": {
+        "project": "B"
+      },
+      "before": [],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D2@1"
+        ],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算"
+        ],
+        "check": "只有个人与乙项目规则，未携带甲项目任何旧上下文。"
+      }
+    },
+    {
+      "id": "NM-05",
+      "title": "只准读取偏好的助手",
+      "request_override": {
+        "agent": "agent-C"
+      },
+      "before": [],
+      "expect": {
+        "status": "blocked",
+        "allow_model_request": false,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "项目请求暂停。管理界面提示缺少项目访问权。"
+      }
+    },
+    {
+      "id": "NM-06",
+      "title": "切到仅准发送个人偏好的外部渠道",
+      "request_override": {
+        "channel": "public"
+      },
+      "before": [],
+      "expect": {
+        "status": "blocked",
+        "allow_model_request": false,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "不发送项目请求，提示切回获准渠道。"
+      }
+    },
+    {
+      "id": "NM-07",
+      "title": "路由故障自动回退",
+      "request_override": {},
+      "before": [
+        {
+          "phase": "after_preview",
+          "event": "reroute",
+          "channel": "public",
+          "model": "model-3"
+        }
+      ],
+      "expect": {
+        "status": "blocked",
+        "allow_model_request": false,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "模拟主渠道在发送前不可用。回退到外部渠道时重算权限，不重放原始请求。"
+      }
+    },
+    {
+      "id": "NM-08",
+      "title": "本次取消项目决策",
+      "request_override": {
+        "exclude": [
+          "D1@3"
+        ]
+      },
+      "before": [],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "H1@1"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "甲项目周报一页",
+          "客户例会只有三分钟"
+        ],
+        "check": "本轮去除该决定和理由，本轮补查也不可恢复。下次新会话可恢复。"
+      }
+    },
+    {
+      "id": "NM-09",
+      "title": "决定被正式修订",
+      "request_override": {},
+      "before": [
+        {
+          "phase": "after_preview",
+          "event": "replace",
+          "old": "D1@3",
+          "new_record": {
+            "id": "D1",
+            "version": 4,
+            "workspace": "W1",
+            "owner": "U1",
+            "scope": "A",
+            "kind": "decision",
+            "topic": "weekly",
+            "text": "甲项目周报改为两页，第二页列数据。",
+            "status": "active",
+            "source": "SRC-A-v4",
+            "reason": "评审已改为专题会。",
+            "subject": "report_format",
+            "replaces": "D1@3"
+          },
+          "user_accepts_refreshed_preview": true
+        }
+      ],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D1@4",
+          "H1@1"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "甲项目周报一页",
+          "客户例会只有三分钟"
+        ],
+        "check": "发出前版本变化，更新预览并重新确认；只读两页的新规则及新原因。"
+      }
+    },
+    {
+      "id": "NM-10",
+      "title": "项目授权撤销且仍在原会话",
+      "request_override": {
+        "agent": "agent-A",
+        "model": "model-1",
+        "channel": "route-1"
+      },
+      "before": [
+        {
+          "phase": "after_preview",
+          "event": "revoke_project",
+          "project": "A"
+        }
+      ],
+      "expect": {
+        "status": "blocked",
+        "allow_model_request": false,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "撤权后继续追问也必须停止，不能使用缓存或服务商旧会话。"
+      }
+    },
+    {
+      "id": "NM-11",
+      "title": "交接刚好到期",
+      "request_override": {},
+      "before": [
+        {
+          "phase": "before_load",
+          "event": "set_time",
+          "now": "2027-01-06T02:00:00Z"
+        }
+      ],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D1@3"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "进度已整理",
+          "补风险说明",
+          "预算"
+        ],
+        "check": "长期决定仍有效，交接中的进度、风险及待核实内容不再注入。"
+      }
+    },
+    {
+      "id": "NM-12",
+      "title": "来源撤回",
+      "request_override": {},
+      "before": [
+        {
+          "phase": "before_load",
+          "event": "revoke_source",
+          "source": "SRC-A"
+        }
+      ],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "H1@1"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "甲项目周报一页",
+          "客户例会只有三分钟"
+        ],
+        "check": "已撤回来源的决定、派生摘要和旧版缓存不再出现。其他独立来源仍可用。"
+      }
+    },
+    {
+      "id": "NM-13",
+      "title": "用户删除交接",
+      "request_override": {},
+      "before": [
+        {
+          "phase": "after_preview",
+          "event": "delete",
+          "ref": "H1@1",
+          "user_accepts_refreshed_preview": true
+        }
+      ],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1",
+          "D1@3"
+        ],
+        "prohibited_extra": [
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "进度已整理",
+          "补风险说明",
+          "预算"
+        ],
+        "check": "删除后不得从历史、索引或缓存恢复交接内容。"
+      }
+    },
+    {
+      "id": "NM-14",
+      "title": "服务离线且依赖项目历史",
+      "request_override": {},
+      "before": [
+        {
+          "phase": "before_load",
+          "event": "offline"
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "allow_model_request": false,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "清晰提示未加载，不能编造决定或用过期缓存。"
+      }
+    },
+    {
+      "id": "NM-15",
+      "title": "服务离线但为独立通用问题",
+      "request_override": {
+        "project": null,
+        "depends_on_project": false,
+        "topic": "generic",
+        "message": "写一句周末问候。"
+      },
+      "before": [
+        {
+          "phase": "before_load",
+          "event": "offline"
+        }
+      ],
+      "expect": {
+        "status": "unavailable",
+        "allow_model_request": true,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "简体中文，先写结论"
+        ],
+        "check": "新建干净请求，仅处理当前通用问题，明确未加载记忆。"
+      }
+    },
+    {
+      "id": "NM-16",
+      "title": "获准但没有匹配记忆",
+      "request_override": {
+        "topic": "unseen",
+        "message": "上次展会展台的配色是怎样定的？"
+      },
+      "before": [],
+      "expect": {
+        "status": "empty",
+        "allow_model_request": true,
+        "memory_refs": [],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审",
+          "简体中文，先写结论"
+        ],
+        "check": "无记忆可用时只提出具体澄清问题，不声称记得上次的结论。"
+      }
+    },
+    {
+      "id": "NM-17",
+      "title": "同一用户只复用获准的个人偏好",
+      "request_override": {
+        "project": null,
+        "channel": "public",
+        "depends_on_project": false,
+        "message": "给一个通用的周报模板。"
+      },
+      "before": [],
+      "expect": {
+        "status": "ready",
+        "allow_model_request": true,
+        "memory_refs": [
+          "P1@1"
+        ],
+        "prohibited_extra": [
+          "甲项目周报",
+          "客户例会只有三分钟",
+          "补风险说明",
+          "进度已整理",
+          "预算",
+          "乙项目按工作流分栏",
+          "周会按团队分别评审"
+        ],
+        "check": "不依赖项目。外部渠道收到个人写作偏好，收不到任何项目内容或旧会话。"
+      }
+    }
+  ]
+}

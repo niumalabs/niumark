@@ -1,13 +1,21 @@
 {
   "name": "niumark",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
   "scripts": {
-    "start": "node server.mjs",
-    "demo": "node server.mjs --demo",
-    "test": "node --test test/*.test.mjs",
-    "example": "node examples/report.mjs"
+    "build": "npm --prefix web run build && node tools/assemble-web.mjs",
+    "start": "zsh desktop/run.zsh serve",
+    "demo": "zsh desktop/run.zsh demo",
+    "desktop": "zsh desktop/build.command",
+    "test": "npm run build && zsh desktop/run.zsh test",
+    "codex": "zsh desktop/run.zsh codex",
+    "example": "node examples/report.mjs",
+    "mcp": "zsh desktop/run.zsh mcp",
+    "lint": "npm --prefix web-legacy run lint && npm --prefix web run lint",
+    "setup": "npm ci --prefix web && npm ci --prefix web-legacy",
+    "build:legacy": "npm --prefix web-legacy run build",
+    "test:legacy": "python3 -I -B tools/legacy_test.py",
+    "test:postgres": "python3 tools/postgres_test.py"
   }
 }

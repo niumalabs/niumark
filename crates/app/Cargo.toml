@@ -1,0 +1,24 @@
+[package]
+name = "niumark"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+[dependencies]
+niumark-core = { path = "../core" }
+serde_json.workspace = true
+chrono.workspace = true
+base64.workspace = true
+tempfile.workspace = true
+libc.workspace = true
+include_dir = "0.7"
+axum.workspace = true
+tokio.workspace = true
+[target.'cfg(target_os = "macos")'.dependencies]
+wry = { version="0.54",default-features=false,features=["protocol"] }
+tao = "0.34"
+tray-icon = "0.21"
+rfd = "0.15"
+objc2-service-management = "0.3"
+
+[features]
+legacy-ui = []

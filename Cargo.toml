@@ -1,0 +1,29 @@
+[workspace]
+members = ["crates/context", "crates/core", "crates/app", "crates/registry", "apps/api"]
+default-members = ["crates/app", "crates/core"]
+resolver = "3"
+[workspace.package]
+version = "1.1.0"
+edition = "2024"
+rust-version = "1.89"
+[workspace.dependencies]
+niumark-context = {path="crates/context"}
+serde = {version="1",features=["derive"]}
+sqlx = {version="0.9.1",default-features=false,features=["postgres","runtime-tokio","tls-rustls-ring-webpki","uuid","chrono","derive","json"]}
+tracing = "0.1"
+tower = {version="0.5",features=["util"]}
+uuid = {version="1",features=["v4","serde"]}
+sha2 = "0.10"
+tokio = {version="1",features=["rt-multi-thread","net","macros","process","io-util","time","signal","sync"]}
+axum = "0.8"
+serde_json = "1"
+chrono = "0.4"
+tempfile = "3"
+base64 = "0.22"
+regex = "1"
+libc = "0.2"
+[profile.release]
+strip = true
+opt-level = "s"
+[profile.dev]
+debug = 0

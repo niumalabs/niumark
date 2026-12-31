@@ -1,0 +1,14 @@
+{
+  "standard": "2.0",
+  "product": "niumark",
+  "owner": "NiumaLabs",
+  "profile": "enterprise",
+  "ai": true,
+  "memory": true,
+  "backend": ".",
+  "frontend": "web",
+  "contract": "contracts/openapi.json",
+  "operations": "docs/operations.md",
+  "vectorDatabase": null,
+  "cache": null
+}

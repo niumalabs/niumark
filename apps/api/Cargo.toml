@@ -1,0 +1,21 @@
+[package]
+name = "niumark-api"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+niumark-registry = {path="../../crates/registry"}
+axum.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+tracing-subscriber = { version="0.3", features=["json"] }
+tower-http = {version="0.6",features=["fs"]}
+
+[dev-dependencies]
+tower.workspace = true
+sqlx.workspace = true
+sha2.workspace = true

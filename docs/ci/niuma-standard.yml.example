@@ -1,0 +1,45 @@
+name: NiumaLabs standard
+"on":
+  pull_request:
+  merge_group:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  repository:
+    name: NML-ENG repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Validate repository declarations
+        run: python3 -I -B standards/niuma/check.py repo
+      - name: Check AI instruction entry points
+        run: python3 -I -B tools/ai_rules.py
+      - name: Exercise validator
+        run: python3 -I -B -m unittest discover -s standards/niuma/tests -v
+  product:
+    name: NiuMark application and PostgreSQL
+    needs: repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          package-manager-cache: false
+      - name: Compile toolchain check
+        run: rustup show active-toolchain && cargo --version
+      - name: Install locked frontend dependencies
+        run: npm run setup
+      - name: Install Chromium
+        working-directory: web
+        run: npx --no-install playwright install --with-deps chromium --only-shell
+      - name: Test desktop protocols, new client and isolated PostgreSQL
+        run: python3 -I -B tools/verify.py --postgres
