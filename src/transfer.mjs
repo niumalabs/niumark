@@ -8,12 +8,13 @@ export function markdown(rows) {
   const blocks = rows.filter(item => item.state === 'active' && !item.expired).map(item =>
     `## ${item.title}\n类型：${names[item.kind]}\n有效期：${item.expiresAt ?? '长期'}\n\n` +
     item.content.split('\n').map(s => '> ' + s).join('\n'));
-  return ['# niuMark', ...blocks].join('\n\n') + '\n';
+  return ['# NiuMark', ...blocks].join('\n\n') + '\n';
 }
 
 export function parseMarkdown(text) {
   const data = str(text, 'Markdown', 8_000_000).replace(/\r\n?/g, '\n');
-  if (!data.startsWith('# niuMark\n') && data !== '# niuMark') {
+  // Keep accepting backups exported before the brand capitalization changed.
+  if (!/^# [Nn]iuMark(?:\n|$)/.test(data)) {
     const [heading, ...body] = data.split('\n');
     return [{title: line(heading.replace(/^#+\s*/, ''), '标题', 120), kind:'project', content: body.join('\n').trim() || heading}];
   }

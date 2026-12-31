@@ -205,3 +205,23 @@ pre,.result { white-space:pre-wrap; overflow-wrap:anywhere; border-radius:9px; b
   .subhead .link { font-size:12px }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none!important } }
+.assistant { max-width:880px }
+.assistant form { display:grid; gap:16px; margin-top:26px }
+.modelpick { gap:14px; align-items:flex-end; flex-wrap:wrap }
+.modelpick label { flex:1; max-width:320px; min-width:165px }
+#bound { padding-bottom:6px }
+#bound:has(button) { padding:0 }
+.assistant textarea { line-height:1.7; font-size:15px; padding:13px 15px }
+.assistant form p { font-size:13px; margin-top:-8px }
+.assistant form p svg { vertical-align:-3px; margin-right:5px; color:var(--green) }
+.submitrow,.saveanswer { flex-wrap:wrap; justify-content:flex-end }
+.assistant button:disabled { cursor:default }
+#reply:not(:empty) { margin:26px 0 0; padding-top:24px; border-top:1px solid var(--line); overflow-wrap:anywhere }
+#reply p { font-size:13px; margin:6px 0 }
+#reply .timing { display:flex; flex-wrap:wrap; gap:3px 12px; font-variant-numeric:tabular-nums; color:var(--green) }
+.answer { margin:20px 0; font-size:15px; line-height:1.9; white-space:pre-wrap }
+@media(max-width:480px){
+  .assistant button { padding:0 10px; font-size:13px }
+  .assistant h2 { font-size:21px }
+  .assistant form { margin-top:16px }
+}

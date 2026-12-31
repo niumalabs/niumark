@@ -64,7 +64,11 @@ test('Markdown 多段、标题和引用符号往返，导入后逐条确认',t=>
   owner('memory.propose',{kind:'project',title:'候选',content:'不应导出'});
   owner('handoff.save',{title:'交接',content:'不应导出'});
   const {markdown} = owner('project.export',{format:'markdown'});
+  assert.ok(markdown.startsWith('# NiuMark\n'));
   assert.ok(!markdown.includes('不应导出'));
+  const legacy = owner('project.create',{name:'旧版导入'}).id;
+  assert.equal(owner('memory.import',{projectId:legacy,markdown:markdown.replace(/^# NiuMark/,'# niuMark')}).count,2);
+  assert.equal(owner('memory.search',{projectId:legacy,kind:'experience'})[0].content,content);
   const projectId = owner('project.create',{name:'导入'}).id;
   assert.equal(owner('memory.import',{projectId,markdown}).count,2);
   const rows = owner('memory.search',{projectId});
@@ -105,6 +109,7 @@ test('HTTP 管理入口、静态文件白名单和跨站拒绝',async t=>{
   await once(server,'listening');
   t.after(()=>server.close());
   const url = 'http://127.0.0.1:'+server.address().port;
+  assert.deepEqual(await (await fetch(url+'/health')).json(),{service:'niuMark',demo:false});
   const opts = {method:'POST',body:'{}',headers:{'Content-Type':'application/json'}};
   assert.equal((await fetch(url+'/v1/workspace.list',opts)).status,401);
   opts.headers.Authorization = 'Bearer '+key;
@@ -114,5 +119,7 @@ test('HTTP 管理入口、静态文件白名单和跨站拒绝',async t=>{
   for(const path of ['/.local/niumark.sqlite','/server.mjs','/src/library.mjs']) assert.equal((await fetch(url+path)).status,404);
   const res = await fetch(url);
   assert.equal(res.status,200);
-  assert.ok(!(await res.text()).includes(key));
+  const html = await res.text();
+  assert.ok(html.includes('<title>牛马知微 · NiuMark</title>'));
+  assert.ok(!html.includes(key));
 });

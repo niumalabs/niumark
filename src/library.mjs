@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { check, date, digest, limit, line, object, one, str, token, RequestError } from './validation.mjs';
 import { ranked, context } from './search.mjs';
 import { markdown, parseMarkdown } from './transfer.mjs';
+import { checkCodexGrant, codexModels } from './codex.mjs';
 
 const DAY = 86400000;
 const kinds = ['profile', 'project', 'experience'];
@@ -103,6 +104,15 @@ export class Library {
       check(this.get('SELECT id FROM projects WHERE id=? AND userId=?', pid, user.id), '无权访问此项目', 403);
     }
 
+    if (method === 'codex.enable') {
+      one(p.model,codexModels,'Codex 模型');
+      const prior = this.get(`SELECT id FROM grants WHERE projectId=? AND model=? AND agent='Codex'
+        AND channel='ChatGPT' AND trust='external' AND revokedAt IS NULL AND (expiresAt IS NULL OR expiresAt>?)`,pid,p.model,now);
+      if (prior) return {id:prior.id};
+      const {id} = this.dispatch(hash,'grant.create',{projectId:pid,agent:'Codex',channel:'ChatGPT',
+        model:p.model,trust:'external',access:'read'},now);
+      return {id};
+    }
     if (method === 'grant.create') {
       const id = randomUUID(), secret = 'nm_' + token();
       const expiresAt = p.expiresAt == null ? null : date(p.expiresAt);
@@ -121,16 +131,18 @@ export class Library {
       check(this.run('UPDATE grants SET revokedAt=? WHERE id=? AND projectId=? AND revokedAt IS NULL', now, line(p.id, '授权 ID'), pid).changes, '授权不存在或已撤销', 404);
       return {revoked:true};
     }
-    if (method === 'memory.preview') {
+    const codex = method === 'codex.ask';
+    if (method === 'memory.preview' || codex) {
       grant = this.get(`SELECT ${grantFields} FROM grants WHERE id=? AND projectId=?`, line(p.grantId, '授权 ID'), pid);
       check(grant && !grant.revokedAt && !expired(grant, now), '授权已失效', 403);
+      if (codex) checkCodexGrant(grant,p.model);
     }
-    if (method === 'memory.bootstrap' || method === 'memory.preview') {
+    if (method === 'memory.bootstrap' || method === 'memory.preview' || codex) {
       check(grant, '调用前请使用绑定渠道的授权令牌', 403);
-      const result = context(this.visible(pid, grant, now), str(p.query, '任务', 12000, true),
+      const result = context(this.visible(pid, grant, now), str(p.query, '任务', 12000, !codex),
         limit(p.limit, 8, 25), limit(p.maxChars, 4000, 24000));
       const {agent, model, channel} = grant;
-      if (!user) this.run('INSERT INTO loads(grantId,loadedAt,itemCount) VALUES (?,?,?)', grant.id, now, result.items.length);
+      if (!user || codex) this.run('INSERT INTO loads(grantId,loadedAt,itemCount) VALUES (?,?,?)', grant.id, now, result.items.length);
       return {projectId:pid, agent, model, channel, loadedAt:now, ...result};
     }
     if (method === 'memory.search') {
@@ -153,7 +165,8 @@ export class Library {
       }
       check(!data.expiresAt || data.expiresAt > now, '到期时间应晚于当前时间');
       const state = handoff ? 'handoff' : method === 'memory.propose' ? 'pending' : 'active';
-      const source = grant ? [grant.agent,grant.model,grant.channel].join(' / ') : '手动录入';
+      const source = grant ? [grant.agent,grant.model,grant.channel].join(' / ') :
+        p.savedFromCodex ? '用户保存 · Codex / ' + one(p.savedFromCodex,codexModels,'Codex 模型') : '手动录入';
       const created = this.insert(pid, {...data, source, state}, now);
       return grant ? {id:created.id, state, version:1, expiresAt:data.expiresAt} : created;
     }

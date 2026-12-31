@@ -4,7 +4,7 @@ const $ = selector => document.querySelector(selector);
 const root = $('#root'), dialog = $('#dialog');
 const esc = str => String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types = {profile:'个人画像', project:'项目记忆', experience:'经验记忆', handoff:'会话交接'};
-const pages = {library:'记忆库',inbox:'待确认',handoff:'会话交接',shield:'授权管理',database:'迁移与备份'};
+const pages = {library:'记忆库',inbox:'待确认',handoff:'会话交接',codex:'Codex 任务',shield:'授权管理',database:'迁移与备份'};
 const filters = {all:'全部状态',active:'生效中',expired:'已过期',superseded:'已合并'};
 const keyFromUrl = location.hash.slice(1);
 history.replaceState(null,'','/');
@@ -91,7 +91,7 @@ async function refresh() {
   render();
 }
 function logo() {
-  return '<div class="logo"><img src="/mark.svg" alt="" width="38" height="38"><b>niuMark</b><span>牛马知微</span></div>';
+  return '<div class="logo" title="见微知著 · 长期记忆与知识复用"><img src="/mark.svg" alt="" width="38" height="38"><b>NiuMark</b><span>牛马知微</span></div>';
 }
 function button(action, name, glyph, cls='', data='') {
   return `<button type="button" class="${cls}" data-action="${action}" data-value="${esc(data)}">${glyph ? icon(glyph) : ''}${name ? `<span>${esc(name)}</span>` : ''}</button>`;
@@ -113,7 +113,7 @@ function route(g) {
 function navigation() {
   const pending = items.filter(i => i.state === 'pending' && !i.expired).length;
   return `<div class="veil" data-action="menu"></div><aside>${logo()}
-    <nav>${Object.entries(pages).map(([id,name]) => `<button data-action="page" data-value="${id}" ${id === page ? 'aria-current="page"' : ''}>${icon(id,19)}${name}${id==='inbox' && pending ? `<em>${pending}</em>`:''}</button>`).join('')}</nav>
+    <nav>${Object.entries(pages).filter(([id])=>id!=='codex' || !workspace.demo).map(([id,name]) => `<button data-action="page" data-value="${id}" ${id === page ? 'aria-current="page"' : ''}>${icon(id,19)}${name}${id==='inbox' && pending ? `<em>${pending}</em>`:''}</button>`).join('')}</nav>
     <div class="section-head">我的项目${tool('newProject','新建项目','plus')}</div>
     <nav class="projects">${workspace.projects.map((p,n) =>
       `<button class="folder f${n%4}" data-action="switch" data-value="${p.id}" ${pid === p.id ? 'aria-current="true"' : ''}>${icon('folder',18)}<span>${esc(p.name)}</span>${p.id === pid ? icon('check',15):''}</button>`).join('')}</nav>
@@ -127,11 +127,12 @@ function render() {
     page === 'library' ? button('create','新增记忆','plus','primary') : '';
   root.innerHTML = `${navigation()}<main>
     <header>${tool('menu','项目与导航','menu','hamburger')}<div class="crumb">${project ? `<span>${esc(project.name)}</span>${icon('right',15)}` : ''}<h1>${pages[page]}</h1></div>
-      ${project ? `<div class="actions">${tool('reload','刷新','refresh','reload')}${page !== 'database' ? button('preview','首轮预览','preview','secondary preview') : ''}${mainAction}</div>` : ''}</header>
+      ${project ? `<div class="actions">${tool('reload','刷新','refresh','reload')}${!['database','codex'].includes(page) ? button('preview','首轮预览','preview','secondary preview') : ''}${mainAction}</div>` : ''}</header>
     <div id="page"></div></main>`;
   if (!project) {
     $('#page').innerHTML = empty('folder','创建第一个项目','为每位客户建立独立项目。记忆和授权只在所选项目中生效。',button('newProject','新建项目','plus','primary'));
-  } else if (page === 'shield') renderGrants();
+  } else if (page === 'codex') renderCodex();
+  else if (page === 'shield') renderGrants();
   else if (page === 'database') renderTransfer();
   else renderLibrary();
 }
@@ -341,7 +342,7 @@ function transfer(action) {
   return api('project.export',{format:md?'markdown':'json'}).then(data => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([md?data.markdown:JSON.stringify(data)],{type:md?'text/markdown':'application/json'}));
-    a.download = `${current().name}-niuMark-${new Date().toISOString().slice(0,10)}.${md?'md':'json'}`;
+    a.download = `${current().name}-NiuMark-${new Date().toISOString().slice(0,10)}.${md?'md':'json'}`;
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   });
@@ -356,7 +357,7 @@ async function act(action,value) {
       try { await api('session.end'); }
       finally { login(); }
       return;
-    case 'page': reset(value); render(); return refresh();
+    case 'page': reset(value); return refresh();
     case 'switch': switchProject(value); return refresh();
     case 'reload': await refresh(); return toast('已刷新');
     case 'newProject': return modal('新建项目','<label>项目名称<input name="name" required maxlength="64" placeholder="客户或项目名称" autofocus></label><p>新项目默认不向任何调用方开放。</p>','创建项目',async data => {
@@ -407,4 +408,94 @@ document.addEventListener('keydown',e => {
   }
 });
 start().catch(error => login(error.message));
+
+
+function renderCodex() {
+  const models = workspace.codexModels;
+  const allowed = model => activeGrants().find(g => g.agent==='Codex' && g.channel==='ChatGPT' && g.trust==='external' && g.model===model);
+  const initial = models.find(allowed) ?? models[0];
+  const projectId = pid;
+  $('#page').innerHTML = `<section class="sheet assistant">
+    <h2>用 Codex 继续工作</h2>
+    <p>每次发送都先读取「${esc(current().name)}」的授权记忆，再开启独立会话。上轮回复需保存为交接，才能在新会话中使用。</p>
+    <form id="ask">
+      <div class="row modelpick"><label>本机模型<select name="model" id="model">${options(Object.fromEntries(models.map(m=>[m,m])),initial)}</select></label>
+        <div id="bound"></div></div>
+      <label>本轮任务<textarea name="task" id="task" required maxlength="12000" rows="4" placeholder="继续昨天的客户汇报方案。"></textarea></label>
+      <p>${icon('shield',15)}任务和允许外部读取的相关记忆会发送到 ChatGPT。请勿在任务中填写内部资料。</p>
+      <div class="row submitrow"><button type="button" id="inspect" class="secondary">${icon('preview')}预览本轮记忆</button>
+      <button class="primary" id="send">${icon('arrow')}发送给 Codex</button></div>
+    </form>
+    <section id="reply" aria-live="polite"></section>
+  </section>`;
+  const form=$('#ask'),reply=$('#reply'),pick=$('#model'),task=$('#task'),inspect=$('#inspect'),send=$('#send');
+  function bind() {
+    const ok=allowed(pick.value);
+    send.disabled=inspect.disabled=!ok;
+    $('#bound').innerHTML=ok?`<span class="pill profile">${icon('check',14)}外部只读</span>`:'<button type="button" class="secondary">授权此模型</button>';
+    if (!ok) $('#bound button').onclick=()=>{
+      const model=pick.value;
+      modal('授权 Codex 读取共享记忆',`<p>允许 ${esc(model)} 通过 ChatGPT 读取「${esc(current().name)}」中明确允许对外共享的记录。内部记忆、待确认和已过期内容不可读。你可以随时在授权管理中撤销。</p>`,'确认授权',async()=>{
+        const {id}=await api('codex.enable',{projectId,model});
+        if (!form.isConnected) return;
+        const latest=await api('grant.list',{projectId});
+        if (!form.isConnected) return;
+        grants=latest;
+        dialog.close();
+        bind();
+        if (allowed(model)?.id===id) toast('已授权当前模型');
+      });
+    };
+  }
+  bind();
+  pick.onchange=()=>{reply.replaceChildren();bind();};
+  async function run(preview) {
+    if (!form.reportValidity() || !task.value.trim()) return;
+    const model=pick.value,grantId=allowed(model)?.id,query=task.value.trim();
+    if (!grantId) return;
+    for(const el of [pick,task,inspect,send]) el.disabled=true;
+    reply.innerHTML=`<p>${preview?'正在本机核对可读内容…':'正在核对授权并调用本机 Codex，请保持此页打开…'}</p>`;
+    try {
+      const result=await api(preview?'memory.preview':'codex.ask',{projectId,model,grantId,query});
+      if (!form.isConnected) return;
+      if (preview) {
+        reply.innerHTML=`<h3>本机预览 · ${result.items.length} 条</h3>`+
+          (result.items.map(i=>`<div class="result">${pill(i)}<strong>${esc(i.title)}</strong><div>${esc(i.content)}${i.truncated?'…':''}</div></div>`).join('')||'<p>没有相关的可共享记忆。发送时只会携带本轮任务。</p>');
+        task.oninput=()=>reply.replaceChildren();
+        return;
+      }
+      task.oninput=null;
+      const stamp = t=>new Date(t).toTimeString().slice(0,8)+'.'+t.slice(20,23);
+      reply.innerHTML=`<div class="row"><h3>${esc(result.model)}</h3><small>新会话 · ${esc(result.session.slice(-8))}</small></div>
+        <p class="timing"><span>读取 ${result.sources.length} 条记忆 ${stamp(result.loadedAt)}</span><span>→ 启动 Codex ${stamp(result.launchedAt)}</span></p>
+        ${result.sources.length?`<p>本轮使用了${result.sources.map(s=>'「'+esc(s.title)+'」'+(s.truncated?'（节选）':'')).join('、')}</p>`:''}
+        <div class="answer">${esc(result.answer).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')}</div>
+        <div class="row saveanswer"><button type="button" class="secondary" id="propose">${icon('inbox')}提交待确认</button>
+        <button type="button" class="primary" id="share">${icon('handoff')}保存为交接</button></div>`;
+      const record = handoff=>{
+        const title = result.sources.find(s=>s.kind==='handoff')?.title || query.split('\n')[0].slice(0,60);
+        modal(handoff?'保存会话交接':'提交候选记忆',`
+          <label>任务标题<input name="title" required maxlength="120" value="${esc(title)}"></label>
+          <label>请核对要保存的内容<textarea rows="7" name="content" required maxlength="12000">${esc(result.answer)}</textarea></label>
+          <label>可见范围<select name="visibility">${options({internal:'仅限内部渠道',external:'允许本项目已授权的外部渠道'},handoff?'external':'internal')}</select></label>
+          <p>${handoff?'交接默认保留 7 天。选“允许本项目已授权的外部渠道”后，切换 Codex 模型也能读取。':'用户确认后才进入记忆库。'}</p>`,handoff?'确认保存交接':'提交待确认',async data=>{
+            await api(handoff?'handoff.save':'memory.propose',{...data,projectId,kind:'project',savedFromCodex:model});
+            dialog.close();
+            const btn=reply.querySelector(handoff?'#share':'#propose');
+            btn.disabled=true;
+            btn.textContent=handoff?'已保存交接':'已提交待确认';
+            toast(btn.textContent);
+          });
+      };
+      $('#share').onclick=()=>record(true);
+      $('#propose').onclick=()=>record(false);
+    } catch(err) {
+      if (form.isConnected) reply.textContent=err.message;
+    } finally {
+      for (const el of [pick,task,inspect,send]) el.disabled=false;
+    }
+  }
+  inspect.onclick=()=>run(true);
+  form.onsubmit=e=>{e.preventDefault();run(false);};
+}
 

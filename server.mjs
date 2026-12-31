@@ -33,7 +33,7 @@ function stop() {
   server.closeIdleConnections();
 }
 server.listen(port,'127.0.0.1',() => {
-  console.log('牛马知微 niuMark · ' + (demo ? '独立演示，停服即清空' : '本地存储 ' + dataDir));
+  console.log('牛马知微 NiuMark · ' + (demo ? '独立演示，停服即清空' : '本地存储 ' + dataDir));
   issueLink(true);
   if (process.stdin.isTTY) {
     console.log('按回车可以获取新的私密管理入口。');

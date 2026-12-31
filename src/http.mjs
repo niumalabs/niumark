@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {check, RequestError} from './validation.mjs';
+import {codexModels,askCodex} from './codex.mjs';
 
 const assets = new Map(Object.entries({
   '/':'text/html', '/style.css':'text/css', '/app.js':'text/javascript',
@@ -22,7 +23,8 @@ async function body(req) {
   catch { throw new RequestError('JSON 无效'); }
 }
 
-export function serve(library, {demo = false} = {}) {
+export function serve(library, {demo = false, runCodex} = {}) {
+  let busy = false;
   const server = createServer(async (req,res) => {
     res.setHeader('Cache-Control','no-store');
     res.setHeader('Referrer-Policy','no-referrer');
@@ -45,8 +47,22 @@ export function serve(library, {demo = false} = {}) {
       check(req.method === 'POST' && match, '找不到该接口', 404);
       const key = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1];
       check(key, '请登录', 401);
-      const result = library.call(key,match[1],await body(req));
-      if (match[1] === 'workspace.list') result.demo = demo;
+      const method = match[1], params = await body(req);
+      if (method.startsWith('codex.')) check(!demo,'演示版禁止调用真实模型',403);
+      if (method === 'codex.ask') {
+        check(!busy, '已有 Codex 任务正在处理，请稍后重试',409);
+        const controller = new AbortController();
+        res.once('close',()=>controller.abort());
+        busy = true;
+        try {
+          return json(200,await askCodex(library,key,params,{runCodex,signal:controller.signal}));
+        } finally { busy=false; }
+      }
+      const result = library.call(key,method,params);
+      if (method === 'workspace.list') {
+        result.demo = demo;
+        result.codexModels = demo ? [] : codexModels;
+      }
       json(200,result);
     } catch (e) {
       if (e instanceof RequestError) return json(e.status,{error:e.message});

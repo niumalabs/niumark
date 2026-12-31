@@ -6,7 +6,7 @@ import {Library} from '../src/library.mjs';
 import {serve} from '../src/http.mjs';
 import {ChannelUnavailable, connect, runWithMemory} from '../client.mjs';
 
-const cases = JSON.parse(readFileSync(new URL('../docs/niuMark_切换验收样例.json',import.meta.url)));
+const cases = JSON.parse(readFileSync(new URL('../docs/NiuMark_切换验收样例.json',import.meta.url)));
 const task = cases.任务;
 const title = '客户汇报方案';
 const incoming = ({messages}) => JSON.parse(messages[1].content).memory;

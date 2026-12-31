@@ -1,4 +1,5 @@
 const shapes = {
+  codex:'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM6 9l3 3-3 3m6 0h5',
   library:'M12 4C8 2 5 3 2 4v16c3-1 6-2 10 0 4-2 7-1 10 0V4c-3-1-6-2-10 0v16',
   inbox:'M3 13 6 4h12l3 9v7H3z M3 13h5l2 3h4l2-3h5',
   handoff:'M3 7h17l-4-4m5 14H4l4 4 M20 7l-4 4 M4 17l4-4',
